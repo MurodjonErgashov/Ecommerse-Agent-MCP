@@ -1,0 +1,102 @@
+# The business meaning of the warehouse. The agent reads this through list_tables /
+# describe_table. Most wrong SQL is fixed here, not in the prompt.
+dataset_notes: >
+  Olist Brazilian marketplace, orders from 2016-09 to 2018-10. Money is in BRL.
+  2016 and the last months of 2018 are sparse, so month-over-month changes there
+  are not meaningful.
+
+metrics:
+  revenue:
+    definition: Sum of item price (freight excluded) for orders whose status is not 'canceled' or 'unavailable'. Time is the purchase date.
+    sql: "select sum(items_value) from fct_orders where order_status not in ('canceled','unavailable')"
+  orders:
+    definition: Count of orders, all statuses, unless the question says otherwise.
+    sql: "select count(*) from fct_orders"
+  average_order_value:
+    definition: Revenue divided by the number of revenue orders that have at least one item.
+    sql: "select sum(items_value)/count(*) from fct_orders where order_status not in ('canceled','unavailable') and item_count > 0"
+  late_delivery_rate:
+    definition: Share of delivered orders that arrived on a later calendar day than estimated. is_late is NULL for orders not delivered, so avg() ignores them.
+    sql: "select 100.0*avg(is_late::int) from fct_orders"
+  unique_customers:
+    definition: Distinct people. Use customer_key, never customer_id (customer_id is new for every order).
+    sql: "select count(distinct customer_key) from dim_customers"
+
+tables:
+  fct_orders:
+    description: One row per order. Start here for order counts, revenue, delivery and review questions.
+    columns:
+      order_id: Primary key.
+      customer_id: Joins to dim_customers. One per order, not per person.
+      order_status: "delivered, shipped, canceled, unavailable, invoiced, processing, created, approved"
+      purchased_at: Timestamp of purchase.
+      purchase_date: Date of purchase. Use for year and month grouping.
+      approved_at: Payment approval time.
+      delivered_carrier_at: Handed to the carrier.
+      delivered_customer_at: Arrived at the customer.
+      estimated_delivery_date: Date promised to the customer.
+      delivery_days: Calendar days from purchase to delivery. NULL if not delivered.
+      is_late: True/false for delivered orders, NULL otherwise.
+      item_count: Number of items (0 if none).
+      items_value: Sum of item prices, BRL.
+      freight_value: Sum of freight, BRL.
+      payment_value: Sum of all payments, BRL. Can differ from items_value + freight_value.
+      review_score: 1 to 5, latest review of the order, NULL if none.
+  fct_order_items:
+    description: One row per item in an order. Use for product, category and seller questions.
+    columns:
+      order_id: Joins to fct_orders.
+      order_item_id: 1, 2, 3... within the order.
+      product_id: Joins to dim_products.
+      seller_id: Joins to dim_sellers.
+      shipping_limit_at: Seller's shipping deadline.
+      price: Item price, BRL.
+      freight_value: Freight for this item, BRL.
+  fct_payments:
+    description: One row per payment. An order can have several (vouchers, split payments).
+    columns:
+      order_id: Joins to fct_orders.
+      payment_sequential: 1, 2, 3... within the order.
+      payment_type: "credit_card, boleto, voucher, debit_card, not_defined"
+      installments: Number of instalments.
+      payment_value: BRL.
+  fct_reviews:
+    description: One row per (review, order). review_id alone is NOT unique.
+    columns:
+      review_id: Review identifier.
+      order_id: Joins to fct_orders.
+      score: 1 to 5.
+      has_comment: Whether the customer wrote a comment (the text is not available).
+      created_date: Date the review survey was sent.
+      answered_at: When the customer answered.
+  dim_customers:
+    description: One row per customer_id. Location of the buyer.
+    columns:
+      customer_id: Primary key.
+      customer_key: Masked (hashed) person identifier. Same person = same key.
+      city: Lower-case city name.
+      state: Two-letter Brazilian state, e.g. SP, RJ.
+  dim_sellers:
+    description: One row per seller.
+    columns:
+      seller_id: Primary key.
+      city: Seller city.
+      state: Two-letter state.
+  dim_products:
+    description: One row per product.
+    columns:
+      product_id: Primary key.
+      category: English category name (a few stay in Portuguese), 'unknown' if missing.
+      weight_g: Weight in grams.
+      photos_qty: Number of photos in the listing.
+
+warnings:
+  - Joining fct_orders to items AND payments multiplies rows. fct_orders already holds the per-order totals; use them.
+  - For category or seller revenue use sum(fct_order_items.price), joined to fct_orders to apply the status filter.
+  - One order can contain items from several categories, so per-category order counts need count(distinct order_id).
+
+sample_queries:
+  - question: Monthly revenue in 2018
+    sql: "select strftime(purchase_date,'%Y-%m') as month, sum(items_value) as revenue from fct_orders where year(purchase_date)=2018 and order_status not in ('canceled','unavailable') group by 1 order by 1"
+  - question: Top 5 categories by revenue
+    sql: "select p.category, sum(i.price) as revenue from fct_order_items i join fct_orders o using(order_id) join dim_products p using(product_id) where o.order_status not in ('canceled','unavailable') group by 1 order by 2 desc limit 5"

@@ -1,0 +1,14 @@
+name: olist
+version: "1.0"
+profile: olist
+model-paths: ["models"]
+flags:
+  send_anonymous_usage_stats: false
+models:
+  olist:
+    staging:
+      +materialized: view
+      +schema: staging
+    marts:
+      +materialized: table
+      +schema: marts

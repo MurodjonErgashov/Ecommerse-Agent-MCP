@@ -1,0 +1,487 @@
+- id: q001
+  category: basic
+  question: How many orders are there in total?
+  sql: select count(*) from fct_orders
+- id: q002
+  category: basic
+  question: How many orders have status delivered?
+  sql: select count(*) from fct_orders where order_status='delivered'
+- id: q003
+  category: basic
+  question: How many orders were canceled (status 'canceled')?
+  sql: select count(*) from fct_orders where order_status='canceled'
+- id: q004
+  category: basic
+  question: How many sellers are there?
+  sql: select count(*) from dim_sellers
+- id: q005
+  category: basic
+  question: How many products are in the product table?
+  sql: select count(*) from dim_products
+- id: q006
+  category: basic
+  question: How many unique customers (people) are there?
+  sql: select count(distinct customer_key) from dim_customers
+- id: q007
+  category: basic
+  question: How many order items were sold in total, all order statuses?
+  sql: select count(*) from fct_order_items
+- id: q008
+  category: basic
+  question: How many orders were placed in 2017?
+  sql: select count(*) from fct_orders where year(purchase_date)=2017
+- id: q009
+  category: basic
+  question: How many orders were placed in March 2018?
+  sql: select count(*) from fct_orders where purchase_date between '2018-03-01' and '2018-03-31'
+- id: q010
+  category: basic
+  question: How many orders have no items at all?
+  sql: select count(*) from fct_orders where item_count=0
+- id: q011
+  category: basic
+  question: How many distinct product categories exist in the product table, counting 'unknown' as one?
+  sql: select count(distinct category) from dim_products
+- id: q012
+  category: basic
+  question: How many orders were placed on 2017-11-24?
+  sql: select count(*) from fct_orders where purchase_date='2017-11-24'
+- id: q013
+  category: revenue
+  question: What is total revenue across all time, rounded to 2 decimals?
+  sql: select round(sum(items_value),2) from fct_orders where order_status not in ('canceled','unavailable')
+- id: q014
+  category: revenue
+  question: What was revenue in 2017, rounded to 2 decimals?
+  sql: select round(sum(items_value),2) from fct_orders where order_status not in ('canceled','unavailable')
+    and year(purchase_date)=2017
+- id: q015
+  category: revenue
+  question: What was revenue in 2018, rounded to 2 decimals?
+  sql: select round(sum(items_value),2) from fct_orders where order_status not in ('canceled','unavailable')
+    and year(purchase_date)=2018
+- id: q016
+  category: revenue
+  question: What is the total freight value over revenue orders (not canceled or unavailable), rounded
+    to 2 decimals?
+  sql: select round(sum(freight_value),2) from fct_orders where order_status not in ('canceled','unavailable')
+- id: q017
+  category: revenue
+  question: What is the average order value, rounded to 2 decimals?
+  sql: select round(sum(items_value)/count(*),2) from fct_orders where order_status not in ('canceled','unavailable')
+    and item_count>0
+- id: q018
+  category: revenue
+  question: What was the average order value in 2018, rounded to 2 decimals?
+  sql: select round(sum(items_value)/count(*),2) from fct_orders where order_status not in ('canceled','unavailable')
+    and item_count>0 and year(purchase_date)=2018
+- id: q019
+  category: revenue
+  question: 'Show revenue per year as two columns: year and revenue (2 decimals).'
+  sql: select year(purchase_date), round(sum(items_value),2) from fct_orders where order_status not in
+    ('canceled','unavailable') group by 1 order by 1
+- id: q020
+  category: revenue
+  question: 'Monthly revenue for 2017: month as YYYY-MM and revenue (2 decimals), in month order.'
+  sql: select strftime(purchase_date,'%Y-%m'), round(sum(items_value),2) from fct_orders where order_status
+    not in ('canceled','unavailable') and year(purchase_date)=2017 group by 1 order by 1
+  ordered: true
+- id: q021
+  category: revenue
+  question: Which month (YYYY-MM) had the highest revenue? Give the month and the revenue (2 decimals).
+  sql: select strftime(purchase_date,'%Y-%m'), round(sum(items_value),2) r from fct_orders where order_status
+    not in ('canceled','unavailable') group by 1 order by r desc limit 1
+- id: q022
+  category: revenue
+  question: What share of revenue (percentage 0-100, 2 decimals) came from orders placed in 2018?
+  sql: select round(100.0*sum(items_value) filter (where year(purchase_date)=2018)/sum(items_value),2)
+    from fct_orders where order_status not in ('canceled','unavailable')
+- id: q023
+  category: revenue
+  question: What is the highest single order value by items value, over all statuses?
+  sql: select max(items_value) from fct_orders
+- id: q024
+  category: revenue
+  question: What is the average price of an order item over all items, rounded to 2 decimals?
+  sql: select round(avg(price),2) from fct_order_items
+- id: q025
+  category: revenue
+  question: Revenue in Q4 2017 (October to December), rounded to 2 decimals?
+  sql: select round(sum(items_value),2) from fct_orders where order_status not in ('canceled','unavailable')
+    and purchase_date between '2017-10-01' and '2017-12-31'
+- id: q026
+  category: category
+  question: 'Top 5 product categories by revenue: category and revenue (2 decimals), highest first.'
+  sql: select p.category, round(sum(i.price),2) r from fct_order_items i join fct_orders o using(order_id)
+    join dim_products p using(product_id) where o.order_status not in ('canceled','unavailable') group
+    by 1 order by r desc limit 5
+  ordered: true
+- id: q027
+  category: category
+  question: 'Top 10 product categories by revenue: category and revenue (2 decimals), highest first.'
+  sql: select p.category, round(sum(i.price),2) r from fct_order_items i join fct_orders o using(order_id)
+    join dim_products p using(product_id) where o.order_status not in ('canceled','unavailable') group
+    by 1 order by r desc limit 10
+  ordered: true
+- id: q028
+  category: category
+  question: 'Top 5 product categories by number of items sold on revenue orders: category and item count,
+    highest first.'
+  sql: select p.category, count(*) n from fct_order_items i join fct_orders o using(order_id) join dim_products
+    p using(product_id) where o.order_status not in ('canceled','unavailable') group by 1 order by n desc
+    limit 5
+  ordered: true
+- id: q029
+  category: category
+  question: What is the revenue of the category health_beauty, rounded to 2 decimals?
+  sql: select round(sum(i.price),2) from fct_order_items i join fct_orders o using(order_id) join dim_products
+    p using(product_id) where o.order_status not in ('canceled','unavailable') and p.category='health_beauty'
+- id: q030
+  category: category
+  question: What is the revenue of the category watches_gifts, rounded to 2 decimals?
+  sql: select round(sum(i.price),2) from fct_order_items i join fct_orders o using(order_id) join dim_products
+    p using(product_id) where o.order_status not in ('canceled','unavailable') and p.category='watches_gifts'
+- id: q031
+  category: category
+  question: What is the revenue of the category toys, rounded to 2 decimals?
+  sql: select round(sum(i.price),2) from fct_order_items i join fct_orders o using(order_id) join dim_products
+    p using(product_id) where o.order_status not in ('canceled','unavailable') and p.category='toys'
+- id: q032
+  category: category
+  question: What is the revenue of the category furniture_decor, rounded to 2 decimals?
+  sql: select round(sum(i.price),2) from fct_order_items i join fct_orders o using(order_id) join dim_products
+    p using(product_id) where o.order_status not in ('canceled','unavailable') and p.category='furniture_decor'
+- id: q033
+  category: category
+  question: How many distinct orders (any status) contain at least one item from the category computers_accessories?
+  sql: select count(distinct i.order_id) from fct_order_items i join fct_orders o using(order_id) join
+    dim_products p using(product_id) where p.category='computers_accessories'
+- id: q034
+  category: category
+  question: How many products are in the category perfumery?
+  sql: select count(*) from dim_products where category='perfumery'
+- id: q035
+  category: category
+  question: Which category has the most products in the product table? Give category and product count.
+  sql: select category, count(*) n from dim_products group by 1 order by n desc limit 1
+- id: q036
+  category: category
+  question: Among categories with at least 1000 items sold (all statuses), which has the highest average
+    item price? Give category and average price (2 decimals).
+  sql: select p.category, round(avg(i.price),2) a from fct_order_items i join fct_orders o using(order_id)
+    join dim_products p using(product_id) group by 1 having count(*)>=1000 order by a desc limit 1
+- id: q037
+  category: category
+  question: What is the average product weight in grams for the category furniture_decor, rounded to 2
+    decimals?
+  sql: select round(avg(weight_g),2) from dim_products where category='furniture_decor'
+- id: q038
+  category: category
+  question: What was the revenue of bed_bath_table in 2018, rounded to 2 decimals?
+  sql: select round(sum(i.price),2) from fct_order_items i join fct_orders o using(order_id) join dim_products
+    p using(product_id) where o.order_status not in ('canceled','unavailable') and p.category='bed_bath_table'
+    and year(o.purchase_date)=2018
+- id: q039
+  category: category
+  question: What percentage (0-100, 2 decimals) of total item revenue comes from the category health_beauty?
+  sql: select round(100.0*sum(i.price) filter (where p.category='health_beauty')/sum(i.price),2) from
+    fct_order_items i join fct_orders o using(order_id) join dim_products p using(product_id) where o.order_status
+    not in ('canceled','unavailable')
+- id: q040
+  category: category
+  question: How many items were sold (all statuses) whose product category is unknown?
+  sql: select count(*) from fct_order_items i join fct_orders o using(order_id) join dim_products p using(product_id)
+    where p.category='unknown'
+- id: q041
+  category: category
+  question: Which 3 categories have the lowest average review score among categories with at least 500
+    reviewed orders? Count each order once per category. Give category and average score (2 decimals),
+    lowest first.
+  sql: with x as (select distinct i.order_id, p.category, o.review_score from fct_order_items i join fct_orders
+    o using(order_id) join dim_products p using(product_id) where o.review_score is not null) select category,
+    round(avg(review_score),2) a from x group by 1 having count(*)>=500 order by a limit 3
+  ordered: true
+- id: q042
+  category: seller
+  question: How many sellers are located in the state SP?
+  sql: select count(*) from dim_sellers where state='SP'
+- id: q043
+  category: seller
+  question: 'Top 5 seller states by number of sellers: state and seller count, highest first.'
+  sql: select state, count(*) n from dim_sellers group by 1 order by n desc limit 5
+  ordered: true
+- id: q044
+  category: seller
+  question: 'Top 5 sellers by revenue: seller_id and revenue (2 decimals), highest first.'
+  sql: select i.seller_id, round(sum(i.price),2) r from fct_order_items i join fct_orders o using(order_id)
+    where o.order_status not in ('canceled','unavailable') group by 1 order by r desc limit 5
+  ordered: true
+- id: q045
+  category: seller
+  question: How much revenue did sellers located in SP make, rounded to 2 decimals?
+  sql: select round(sum(i.price),2) from fct_order_items i join fct_orders o using(order_id) join dim_sellers
+    s using(seller_id) where o.order_status not in ('canceled','unavailable') and s.state='SP'
+- id: q046
+  category: seller
+  question: How many sellers have at least one revenue order item?
+  sql: select count(distinct i.seller_id) from fct_order_items i join fct_orders o using(order_id) where
+    o.order_status not in ('canceled','unavailable')
+- id: q047
+  category: seller
+  question: How many sellers sold more than 100 items (all statuses)?
+  sql: select count(*) from (select seller_id from fct_order_items group by 1 having count(*)>100)
+- id: q048
+  category: seller
+  question: What is the average number of items sold per seller (all statuses), rounded to 2 decimals?
+  sql: select round(count(*)*1.0/count(distinct seller_id),2) from fct_order_items
+- id: q049
+  category: seller
+  question: What percentage (0-100, 2 decimals) of item revenue is made by the 10 biggest sellers?
+  sql: with s as (select i.seller_id, sum(i.price) r from fct_order_items i join fct_orders o using(order_id)
+    where o.order_status not in ('canceled','unavailable') group by 1) select round(100.0*(select sum(r)
+    from (select r from s order by r desc limit 10))/sum(r),2) from s
+- id: q050
+  category: geo
+  question: 'Top 5 customer states by number of orders: state and order count, highest first.'
+  sql: select c.state, count(*) n from fct_orders o join dim_customers c using(customer_id) group by 1
+    order by n desc limit 5
+  ordered: true
+- id: q051
+  category: geo
+  question: 'Top 5 customer states by revenue: state and revenue (2 decimals), highest first.'
+  sql: select c.state, round(sum(o.items_value),2) r from fct_orders o join dim_customers c using(customer_id)
+    where o.order_status not in ('canceled','unavailable') group by 1 order by r desc limit 5
+  ordered: true
+- id: q052
+  category: geo
+  question: How many orders came from customers in state SP?
+  sql: select count(*) from fct_orders o join dim_customers c using(customer_id) where c.state='SP'
+- id: q053
+  category: geo
+  question: How many orders came from customers in state RJ?
+  sql: select count(*) from fct_orders o join dim_customers c using(customer_id) where c.state='RJ'
+- id: q054
+  category: geo
+  question: How many orders came from customers in state BA?
+  sql: select count(*) from fct_orders o join dim_customers c using(customer_id) where c.state='BA'
+- id: q055
+  category: geo
+  question: What is the average order value for customers in state MG, rounded to 2 decimals?
+  sql: select round(sum(o.items_value)/count(*),2) from fct_orders o join dim_customers c using(customer_id)
+    where o.order_status not in ('canceled','unavailable') and o.item_count>0 and c.state='MG'
+- id: q056
+  category: geo
+  question: Which customer city has the most orders? Give city and order count.
+  sql: select c.city, count(*) n from fct_orders o join dim_customers c using(customer_id) group by 1
+    order by n desc limit 1
+- id: q057
+  category: geo
+  question: How many distinct customer states are there?
+  sql: select count(distinct state) from dim_customers
+- id: q058
+  category: geo
+  question: How many people placed more than one order?
+  sql: select count(*) from (select c.customer_key from fct_orders o join dim_customers c using(customer_id)
+    group by 1 having count(*)>1)
+- id: q059
+  category: geo
+  question: What percentage (0-100, 2 decimals) of people placed more than one order?
+  sql: select round(100.0*avg((n>1)::int),2) from (select c.customer_key, count(*) n from fct_orders o
+    join dim_customers c using(customer_id) group by 1)
+- id: q060
+  category: geo
+  question: What is the largest number of orders placed by a single person?
+  sql: select max(n) from (select count(*) n from fct_orders o join dim_customers c using(customer_id)
+    group by c.customer_key)
+- id: q061
+  category: geo
+  question: How many orders were delivered to customers in a state where the same state also has at least
+    100 sellers?
+  sql: select count(*) from fct_orders o join dim_customers c using(customer_id) where o.order_status='delivered'
+    and c.state in (select state from dim_sellers group by 1 having count(*)>=100)
+- id: q062
+  category: delivery
+  question: What is the late delivery rate as a percentage (0-100, 2 decimals)?
+  sql: select round(100.0*avg(is_late::int),2) from fct_orders
+- id: q063
+  category: delivery
+  question: How many orders were delivered late?
+  sql: select count(*) from fct_orders where is_late
+- id: q064
+  category: delivery
+  question: What is the average delivery time in days for delivered orders, rounded to 2 decimals?
+  sql: select round(avg(delivery_days),2) from fct_orders where order_status='delivered'
+- id: q065
+  category: delivery
+  question: What was the late delivery rate (percentage, 2 decimals) for orders purchased in 2017?
+  sql: select round(100.0*avg(is_late::int),2) from fct_orders where year(purchase_date)=2017
+- id: q066
+  category: delivery
+  question: 'Late delivery rate by customer state for the 5 worst states among states with at least 500
+    delivered orders: state and rate (percentage, 2 decimals), highest first.'
+  sql: select c.state, round(100.0*avg(o.is_late::int),2) r from fct_orders o join dim_customers c using(customer_id)
+    where o.is_late is not null group by 1 having count(*)>=500 order by r desc limit 5
+  ordered: true
+- id: q067
+  category: delivery
+  question: What is the average delivery time in days for delivered orders to state SP, rounded to 2 decimals?
+  sql: select round(avg(o.delivery_days),2) from fct_orders o join dim_customers c using(customer_id)
+    where o.order_status='delivered' and c.state='SP'
+- id: q068
+  category: delivery
+  question: How many delivered orders took more than 30 days to arrive?
+  sql: select count(*) from fct_orders where order_status='delivered' and delivery_days>30
+- id: q069
+  category: delivery
+  question: Which purchase month (YYYY-MM) with at least 1000 delivered orders had the highest late delivery
+    rate? Give month and rate (percentage, 2 decimals).
+  sql: select strftime(purchase_date,'%Y-%m'), round(100.0*avg(is_late::int),2) r from fct_orders where
+    is_late is not null group by 1 having count(*)>=1000 order by r desc limit 1
+- id: q070
+  category: delivery
+  question: On average how many days before the estimated date do delivered orders arrive? Use calendar
+    days, positive means early, 2 decimals.
+  sql: select round(avg(date_diff('day', delivered_customer_at::date, estimated_delivery_date)),2) from
+    fct_orders where order_status='delivered'
+- id: q071
+  category: delivery
+  question: What is the average number of days from purchase to handover to the carrier for delivered
+    orders, using calendar days, 2 decimals?
+  sql: select round(avg(date_diff('day', purchased_at, delivered_carrier_at)),2) from fct_orders where
+    order_status='delivered'
+- id: q072
+  category: delivery
+  question: What is the longest delivery time in days?
+  sql: select max(delivery_days) from fct_orders
+- id: q073
+  category: payment
+  question: 'Number of payments per payment type: type and count.'
+  sql: select payment_type, count(*) from fct_payments group by 1
+- id: q074
+  category: payment
+  question: 'Total payment value per payment type: type and total (2 decimals).'
+  sql: select payment_type, round(sum(payment_value),2) from fct_payments group by 1
+- id: q075
+  category: payment
+  question: What percentage (0-100, 2 decimals) of total payment value was paid by credit card?
+  sql: select round(100.0*sum(payment_value) filter (where payment_type='credit_card')/sum(payment_value),2)
+    from fct_payments
+- id: q076
+  category: payment
+  question: What is the average number of installments for credit card payments, rounded to 2 decimals?
+  sql: select round(avg(installments),2) from fct_payments where payment_type='credit_card'
+- id: q077
+  category: payment
+  question: What is the maximum number of installments on any payment?
+  sql: select max(installments) from fct_payments
+- id: q078
+  category: payment
+  question: How many credit card payments used more than 6 installments?
+  sql: select count(*) from fct_payments where payment_type='credit_card' and installments>6
+- id: q079
+  category: payment
+  question: How many orders have more than one payment record?
+  sql: select count(*) from (select order_id from fct_payments group by 1 having count(*)>1)
+- id: q080
+  category: payment
+  question: How many distinct orders used at least one voucher?
+  sql: select count(distinct order_id) from fct_payments where payment_type='voucher'
+- id: q081
+  category: payment
+  question: What is the average value of a boleto payment, rounded to 2 decimals?
+  sql: select round(avg(payment_value),2) from fct_payments where payment_type='boleto'
+- id: q082
+  category: payment
+  question: What is the total payment value of all payments, rounded to 2 decimals?
+  sql: select round(sum(payment_value),2) from fct_payments
+- id: q083
+  category: review
+  question: What is the average review score per order (using the order's latest review), 2 decimals?
+  sql: select round(avg(review_score),2) from fct_orders
+- id: q084
+  category: review
+  question: How many orders have each review score? Score and order count, ignoring orders without a review.
+  sql: select review_score, count(*) from fct_orders where review_score is not null group by 1
+- id: q085
+  category: review
+  question: What percentage (0-100, 2 decimals) of reviewed orders got a score of 5?
+  sql: select round(100.0*avg((review_score=5)::int),2) from fct_orders where review_score is not null
+- id: q086
+  category: review
+  question: 'Compare the average review score of late and on-time delivered orders: is_late and average
+    score (2 decimals).'
+  sql: select is_late, round(avg(review_score),2) from fct_orders where is_late is not null group by 1
+- id: q087
+  category: review
+  question: How many review rows include a written comment?
+  sql: select count(*) from fct_reviews where has_comment
+- id: q088
+  category: review
+  question: How many orders have no review?
+  sql: select count(*) from fct_orders where review_score is null
+- id: q089
+  category: review
+  question: How many orders have more than one review row?
+  sql: select count(*) from (select order_id from fct_reviews group by 1 having count(*)>1)
+- id: q090
+  category: review
+  question: 'Average review score per customer state for states with at least 2000 reviewed orders: state
+    and score (2 decimals).'
+  sql: select c.state, round(avg(o.review_score),2) from fct_orders o join dim_customers c using(customer_id)
+    where o.review_score is not null group by 1 having count(*)>=2000
+- id: q091
+  category: advanced
+  question: 'Month-over-month revenue growth percentage for 2018 months January to August, compared with
+    the previous month: month YYYY-MM and growth (2 decimals), in month order. January compares with December
+    2017.'
+  sql: with m as (select strftime(purchase_date,'%Y-%m') mon, sum(items_value) r from fct_orders where
+    order_status not in ('canceled','unavailable') group by 1), g as (select mon, round(100.0*(r-lag(r)
+    over (order by mon))/lag(r) over (order by mon),2) g from m) select * from g where mon between '2018-01'
+    and '2018-08' order by mon
+  ordered: true
+- id: q092
+  category: advanced
+  question: 'For each year, the top category by revenue: year, category, revenue (2 decimals).'
+  sql: select year(o.purchase_date) y, p.category, round(sum(i.price),2) r from fct_order_items i join
+    fct_orders o using(order_id) join dim_products p using(product_id) where o.order_status not in ('canceled','unavailable')
+    group by 1,2 qualify row_number() over (partition by y order by r desc)=1
+- id: q093
+  category: advanced
+  question: What is the average number of items per order, for orders with at least one item, 2 decimals?
+  sql: select round(avg(item_count),2) from fct_orders where item_count>0
+- id: q094
+  category: advanced
+  question: How many orders contain items from two or more different sellers?
+  sql: select count(*) from (select order_id from fct_order_items group by 1 having count(distinct seller_id)>1)
+- id: q095
+  category: advanced
+  question: What percentage (0-100, 2 decimals) of items were shipped by a seller in the same state as
+    the customer? All order statuses.
+  sql: select round(100.0*avg((s.state=c.state)::int),2) from fct_order_items i join fct_orders o using(order_id)
+    join dim_customers c using(customer_id) join dim_sellers s using(seller_id)
+- id: q096
+  category: advanced
+  question: 'Average delivery days for delivered order items where seller and customer are in the same
+    state versus different states: same_state (true/false) and average (2 decimals).'
+  sql: select s.state=c.state, round(avg(o.delivery_days),2) from fct_order_items i join fct_orders o
+    using(order_id) join dim_customers c using(customer_id) join dim_sellers s using(seller_id) where
+    o.order_status='delivered' group by 1
+- id: q097
+  category: advanced
+  question: On which weekday (English name) are the most orders placed? Give weekday and order count.
+  sql: select dayname(purchase_date), count(*) n from fct_orders group by 1 order by n desc limit 1
+- id: q098
+  category: advanced
+  question: Revenue for orders paid at least partly by boleto, rounded to 2 decimals.
+  sql: select round(sum(items_value),2) from fct_orders where order_status not in ('canceled','unavailable')
+    and order_id in (select order_id from fct_payments where payment_type='boleto')
+- id: q099
+  category: advanced
+  question: How many orders have a total payment value that differs from items plus freight by more than
+    1 BRL, among orders that have items and payments?
+  sql: select count(*) from fct_orders where item_count>0 and payment_value is not null and abs(payment_value-items_value-freight_value)>1
+- id: q100
+  category: advanced
+  question: What is total freight as a percentage (0-100, 2 decimals) of total item value on revenue orders?
+  sql: select round(100.0*sum(freight_value)/sum(items_value),2) from fct_orders where order_status not
+    in ('canceled','unavailable')

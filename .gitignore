@@ -1,0 +1,13 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+data/
+traces/
+outputs/
+evals/results/
+dbt/target/
+dbt/logs/
+logs/
+.DS_Store
+.user.yml
