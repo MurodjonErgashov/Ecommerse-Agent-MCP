@@ -8,11 +8,17 @@ from dataclasses import dataclass, field
 
 import openai
 
+
+
+
 from . import config, mcp_client, pricing
 from .prompts import SYSTEM_PROMPT
-from .tracing import Trace
+from .tracing import Trace 
+
 
 SQL_TOOLS = ("run_readonly_sql", "make_chart")
+
+
 
 
 @dataclass
