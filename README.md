@@ -42,6 +42,8 @@ caps one question and `--budget` (default $10) caps an eval run. The default mod
 
 | Doc | What you learn |
 |---|---|
+| [Start here: the project and every topic explained](docs/PROJECT_EXPLAINED.md) | What each technology is, where and why |
+| [The same in PDF, with diagrams](docs/Olist_Agent_Explained.pdf) | Flows, sequence and architecture diagrams |
 | [1. Architecture and one question end to end](docs/01-architecture.md) | The whole flow |
 | [2. Data pipeline](docs/02-data-pipeline.md) | Raw, staging, marts, masking, semantic layer |
 | [3. MCP server](docs/03-mcp-server.md) | Host, client, server; tools, resources, prompts; transports |
@@ -78,8 +80,9 @@ tests/              no-key tests
 | No query can write data or read masked columns | Tested in `tests/test_guardrails.py` |
 | Every run can be replayed from its trace | `make replay RUN=<id>` |
 
-The agent loop is tested with a scripted fake model. No request has been sent to the real
-OpenAI API, so `ask`, the UI answers, `sdk_agent` and `connector_agent` are untried live.
+The agent loop is tested with a scripted fake model. `ask` has also run against the real
+OpenAI API (one question, asked twice on 2026-12-13, correct both times). The evals,
+`sdk_agent` and `connector_agent` have not been run live.
 
 Differences from the roadmap: OpenAI instead of Claude (tool use, Agents SDK and remote
 MCP tool in place of Claude's equivalents), DuckDB instead of Postgres (read-only file instead of a
